@@ -56,8 +56,7 @@ def load_config(path: str | os.PathLike | None = None) -> GatewayConfig:
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
         raise ConfigError(
-            f"config file not found: {config_path}. "
-            "Copy gateway.example.yaml to gateway.yaml."
+            f"config file not found: {config_path}. Copy gateway.example.yaml to gateway.yaml."
         ) from exc
     except yaml.YAMLError as exc:
         raise ConfigError(f"{config_path} is not valid YAML: {exc}") from exc
