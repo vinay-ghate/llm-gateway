@@ -57,11 +57,22 @@ class RouteConfig(BaseModel):
         return self
 
 
+class CacheConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    ttl_seconds: float = Field(default=300.0, gt=0)
+    max_entries: int = Field(default=1000, ge=1)
+    # Default: cache only requests with temperature == 0 (deterministic).
+    cache_nonzero_temperature: bool = False
+
+
 class GatewayConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     providers: dict[str, ProviderConfig]
     routes: dict[str, RouteConfig]
+    cache: CacheConfig = Field(default_factory=CacheConfig)
 
     def check_references(self) -> None:
         """Every route must point at a provider that exists."""

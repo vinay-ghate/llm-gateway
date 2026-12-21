@@ -97,3 +97,18 @@ def test_target_with_unknown_provider_is_rejected(tmp_path):
     )
     with pytest.raises(ConfigError, match="ghost"):
         load_config(path)
+
+
+def test_cache_is_off_by_default(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(VALID)
+    cache = load_config(path).cache
+    assert cache.enabled is False
+    assert cache.ttl_seconds == 300
+
+
+def test_cache_settings_are_validated(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(VALID + "cache: {enabled: true, ttl_seconds: 0}\n")
+    with pytest.raises(ConfigError):
+        load_config(path)
