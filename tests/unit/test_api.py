@@ -1,0 +1,59 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from llm_gateway.api.app import create_app
+from tests.conftest import FakeProvider
+
+BODY = {"model": "fast", "messages": [{"role": "user", "content": "hello"}]}
+
+
+@pytest.fixture
+def provider() -> FakeProvider:
+    return FakeProvider("p1")
+
+
+@pytest.fixture
+def client(config, provider):
+    with TestClient(create_app(config, providers={"p1": provider})) as c:
+        yield c
+
+
+def test_health(client):
+    assert client.get("/health").json()["status"] == "ok"
+
+
+def test_lists_configured_models(client):
+    data = client.get("/v1/models").json()["data"]
+    assert [m["id"] for m in data] == ["fast"]
+
+
+def test_chat_routes_to_provider_and_reports_client_model_name(client, provider):
+    response = client.post("/v1/chat/completions", json=BODY)
+    assert response.status_code == 200
+    assert response.json()["model"] == "fast"
+    assert response.json()["choices"][0]["message"]["content"] == "hi"
+    assert provider.calls[0][1] == "real-model"
+
+
+def test_unknown_model_returns_openai_style_404(client):
+    response = client.post("/v1/chat/completions", json={**BODY, "model": "nope"})
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "model_not_found"
+
+
+def test_provider_failure_returns_502(config):
+    app = create_app(config, providers={"p1": FakeProvider("p1", fail=True)})
+    with TestClient(app) as client:
+        response = client.post("/v1/chat/completions", json=BODY)
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "provider_error"
+
+
+def test_streaming_is_rejected_for_now(client):
+    response = client.post("/v1/chat/completions", json={**BODY, "stream": True})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "unsupported_feature"
+
+
+def test_invalid_body_is_422(client):
+    assert client.post("/v1/chat/completions", json={"model": "fast"}).status_code == 422

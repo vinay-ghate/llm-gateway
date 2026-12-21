@@ -1,0 +1,14 @@
+# Copy to gateway.yaml and edit. Path can be overridden with GATEWAY_CONFIG.
+
+# Providers are the upstream backends the gateway can call.
+providers:
+  local-ollama:
+    type: ollama                      # see src/llm_gateway/providers/
+    base_url: http://localhost:11434
+
+# Routes map the model name a client sends to a provider and upstream model.
+# Clients call "model": "fast"; the gateway forwards to the real model name.
+routes:
+  fast:
+    provider: local-ollama
+    model: qwen3:4b-instruct-2507-q4_K_M
