@@ -6,7 +6,9 @@
 client --> POST /v1/chat/completions
              |  api/app.py        parse and validate (schemas.py)
              v
-           routing/router.py      alias -> (provider, upstream model)
+           routing/router.py      alias -> ordered targets
+             v
+           routing/fallback.py    try targets in order, retry per max_attempts
              v
            providers/<type>.py    one upstream HTTP call
              v
@@ -26,7 +28,8 @@ Planned stages slot into this flow in this order: rate limit, cache lookup, rout
 | `providers/base.py` | `Provider` contract | `schemas`, `errors` |
 | `providers/ollama.py` | Ollama backend via its `/v1` API | `base`, `schemas`, `errors` |
 | `providers/registry.py` | Config entry -> provider object | `config`, `providers` |
-| `routing/router.py` | Resolve a model alias | `config`, `providers.base`, `errors` |
+| `routing/router.py` | Resolve a model alias to ordered targets | `config`, `providers.base`, `errors` |
+| `routing/fallback.py` | Retry and fall back across targets | `router`, `schemas`, `errors` |
 
 Rules: providers never import routing. Future feature packages (`cache/`, `ratelimit/`, `cost/`) never import `api/`.
 
@@ -38,7 +41,8 @@ All failures are `GatewayError` subclasses rendered as `{"error": {"message", "t
 |-------|------|------|
 | `ModelNotFoundError` | 404 | alias not in `routes` |
 | `UnsupportedFeatureError` | 400 | e.g. `stream: true` |
-| `ProviderError` | 502 | upstream unreachable, timed out, non-2xx, or bad JSON |
+| `ProviderError` | 502 | one upstream call failed: unreachable, timed out, non-2xx, or bad JSON |
+| `AllTargetsFailedError` | 502 | every target of a route failed; message lists each |
 
 Invalid request bodies return FastAPI's 422.
 

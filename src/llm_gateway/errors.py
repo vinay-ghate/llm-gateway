@@ -38,5 +38,11 @@ class ProviderError(GatewayError):
     code = "provider_error"
 
 
+class AllTargetsFailedError(ProviderError):
+    """Every target of a route failed. The message lists each failure."""
+
+    code = "all_targets_failed"
+
+
 class ConfigError(Exception):
     """Invalid gateway configuration. Raised at startup, never during a request."""

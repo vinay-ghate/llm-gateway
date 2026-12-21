@@ -12,3 +12,10 @@ routes:
   fast:
     provider: local-ollama
     model: qwen3:4b-instruct-2507-q4_K_M
+
+  # Fallback example: targets are tried in order; each gets max_attempts tries.
+  # smart:
+  #   max_attempts: 2
+  #   targets:
+  #     - {provider: local-ollama, model: qwen3:4b-instruct-2507-q4_K_M}
+  #     - {provider: backup-ollama, model: qwen3:4b-instruct-2507-q4_K_M}

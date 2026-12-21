@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from llm_gateway.errors import ConfigError
 
@@ -26,11 +26,35 @@ class ProviderConfig(BaseModel):
     timeout_seconds: float = 120.0
 
 
-class RouteConfig(BaseModel):
+class TargetConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: str
     model: str
+
+
+class RouteConfig(BaseModel):
+    """A route has ordered `targets`. `provider` + `model` is shorthand for one target."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    targets: list[TargetConfig] = Field(default_factory=list)
+    provider: str | None = None
+    model: str | None = None
+    max_attempts: int = Field(default=1, ge=1)  # tries per target before falling back
+
+    @model_validator(mode="after")
+    def _normalize(self) -> RouteConfig:
+        if self.provider or self.model:
+            if self.targets:
+                raise ValueError("use either provider/model or targets, not both")
+            if not (self.provider and self.model):
+                raise ValueError("provider and model must be set together")
+            self.targets = [TargetConfig(provider=self.provider, model=self.model)]
+            self.provider = self.model = None
+        if not self.targets:
+            raise ValueError("a route needs at least one target")
+        return self
 
 
 class GatewayConfig(BaseModel):
@@ -42,11 +66,12 @@ class GatewayConfig(BaseModel):
     def check_references(self) -> None:
         """Every route must point at a provider that exists."""
         for alias, route in self.routes.items():
-            if route.provider not in self.providers:
-                raise ConfigError(
-                    f"route '{alias}' uses unknown provider '{route.provider}'. "
-                    f"Known providers: {sorted(self.providers)}"
-                )
+            for target in route.targets:
+                if target.provider not in self.providers:
+                    raise ConfigError(
+                        f"route '{alias}' uses unknown provider '{target.provider}'. "
+                        f"Known providers: {sorted(self.providers)}"
+                    )
 
 
 def load_config(path: str | os.PathLike | None = None) -> GatewayConfig:

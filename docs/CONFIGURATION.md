@@ -14,14 +14,30 @@ Map of provider name to settings.
 
 ## `routes`
 
-Map of client-facing model name to target.
+Map of client-facing model name to an ordered list of targets. The first target is preferred; the rest are fallbacks.
 
-| Field | Required | Meaning |
-|-------|----------|---------|
-| `provider` | yes | Must match a key in `providers` |
-| `model` | yes | Model name sent to that provider |
+| Field | Required | Default | Meaning |
+|-------|----------|---------|---------|
+| `targets` | yes* | | List of `{provider, model}`. `provider` must match a key in `providers` |
+| `max_attempts` | no | `1` | Tries per target before moving to the next one |
+| `provider`, `model` | | | Shorthand for a single target. Do not combine with `targets` |
 
-## Example
+Only provider failures (`ProviderError`) cause a retry or fallback. If every target fails, the client gets HTTP 502 with code `all_targets_failed` listing each failure.
+
+## Example with fallback
+
+```yaml
+routes:
+  smart:
+    max_attempts: 2
+    targets:
+      - {provider: local-ollama, model: qwen3:4b-instruct-2507-q4_K_M}
+      - {provider: backup-ollama, model: qwen3:4b-instruct-2507-q4_K_M}
+```
+
+The response carries `x-gateway-provider: <name>` showing which provider answered.
+
+## Minimal example
 
 ```yaml
 providers:
