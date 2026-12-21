@@ -4,7 +4,10 @@
 
 ```
 client --> POST /v1/chat/completions
-             |  api/app.py        parse and validate (schemas.py)
+             |  api/app.py        parse and validate (schemas.py), set headers
+             v
+           service.py             the pipeline, in order:
+             |  cache/            lookup (hit returns here), store on success
              v
            routing/router.py      alias -> ordered targets
              v
@@ -15,7 +18,7 @@ client --> POST /v1/chat/completions
            response (model name rewritten to the alias the client used)
 ```
 
-Planned stages slot into this flow in this order: rate limit, cache lookup, route with fallback, cost recording.
+Planned stages slot into `service.py` in this order: rate limit, cache lookup, route with fallback, cost recording.
 
 ## Modules
 
@@ -28,6 +31,9 @@ Planned stages slot into this flow in this order: rate limit, cache lookup, rout
 | `providers/base.py` | `Provider` contract | `schemas`, `errors` |
 | `providers/ollama.py` | Ollama backend via its `/v1` API | `base`, `schemas`, `errors` |
 | `providers/registry.py` | Config entry -> provider object | `config`, `providers` |
+| `service.py` | Request pipeline: cache, then routing with fallback | `cache`, `routing`, `schemas` |
+| `cache/keys.py` | Cache key and cacheability rule | `schemas` |
+| `cache/memory.py` | In-memory LRU cache with TTL, injectable clock | `schemas` |
 | `routing/router.py` | Resolve a model alias to ordered targets | `config`, `providers.base`, `errors` |
 | `routing/fallback.py` | Retry and fall back across targets | `router`, `schemas`, `errors` |
 

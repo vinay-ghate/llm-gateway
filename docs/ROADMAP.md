@@ -32,10 +32,10 @@ Acceptance for S3.1: with target A failing and B healthy, the client gets B's an
 
 | ID | Story | Status | Sprint |
 |----|-------|--------|--------|
-| S4.1 | In-memory exact-match cache keyed by model, messages and sampling params | todo | 3 |
-| S4.2 | TTL and max size per config | todo | 3 |
-| S4.3 | `x-gateway-cache: hit/miss` response header | todo | 3 |
-| S4.4 | Skip cache when `temperature > 0` unless enabled | todo | 3 |
+| S4.1 | In-memory exact-match cache keyed by model, messages and sampling params | done | 3 |
+| S4.2 | TTL and max size per config | done | 3 |
+| S4.3 | `x-gateway-cache: hit/miss` response header | done | 3 |
+| S4.4 | Skip cache when `temperature > 0` unless enabled | done | 3 |
 
 ## E5 Rate limits
 

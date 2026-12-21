@@ -24,6 +24,21 @@ Map of client-facing model name to an ordered list of targets. The first target 
 
 Only provider failures (`ProviderError`) cause a retry or fallback. If every target fails, the client gets HTTP 502 with code `all_targets_failed` listing each failure.
 
+## `cache`
+
+Exact-match response cache, held in memory (lost on restart). Off by default.
+
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `enabled` | `false` | Turn the cache on |
+| `ttl_seconds` | `300` | How long an entry lives |
+| `max_entries` | `1000` | Least recently used entries are evicted beyond this |
+| `cache_nonzero_temperature` | `false` | Also cache requests that are not deterministic |
+
+The key hashes the model alias, messages and every other request field except `stream`. By default only requests with `temperature: 0` are cached. A request without `temperature` is not cached, because the provider default is usually random. Failures are never cached.
+
+Responses carry `x-gateway-cache: hit | miss | bypass`. On a hit, `x-gateway-provider` is `cache`.
+
 ## Example with fallback
 
 ```yaml

@@ -89,3 +89,22 @@ def test_all_targets_failing_returns_502_with_details(config):
     assert response.status_code == 502
     assert response.json()["error"]["code"] == "all_targets_failed"
     assert "p1" in response.json()["error"]["message"]
+
+
+def test_cache_header_and_single_upstream_call(config):
+    config.cache.enabled = True
+    provider = FakeProvider("p1")
+    body = {**BODY, "temperature": 0}
+    with TestClient(create_app(config, providers={"p1": provider})) as client:
+        first = client.post("/v1/chat/completions", json=body)
+        second = client.post("/v1/chat/completions", json=body)
+    assert first.headers["x-gateway-cache"] == "miss"
+    assert second.headers["x-gateway-cache"] == "hit"
+    assert second.headers["x-gateway-provider"] == "cache"
+    assert second.json() == first.json()
+    assert len(provider.calls) == 1
+
+
+def test_no_cache_header_when_cache_disabled(client):
+    response = client.post("/v1/chat/completions", json=BODY)
+    assert "x-gateway-cache" not in response.headers

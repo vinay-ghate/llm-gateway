@@ -6,6 +6,12 @@ providers:
     type: ollama                      # see src/llm_gateway/providers/
     base_url: http://localhost:11434
 
+# Optional response cache (off by default). Only temperature=0 requests are cached.
+# cache:
+#   enabled: true
+#   ttl_seconds: 300
+#   max_entries: 1000
+
 # Routes map the model name a client sends to a provider and upstream model.
 # Clients call "model": "fast"; the gateway forwards to the real model name.
 routes:
