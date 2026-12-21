@@ -22,9 +22,9 @@ Backlog of epics and stories. Status: `todo`, `doing`, `done`. Sprint plans live
 
 | ID | Story | Status | Sprint |
 |----|-------|--------|--------|
-| S3.1 | A route lists ordered targets; on `ProviderError`, try the next | todo | 2 |
-| S3.2 | Retry with limited attempts before moving on | todo | 2 |
-| S3.3 | Response header reports which target served the request | todo | 2 |
+| S3.1 | A route lists ordered targets; on `ProviderError`, try the next | done | 2 |
+| S3.2 | Retry with limited attempts before moving on | done | 2 |
+| S3.3 | Response header reports which target served the request | done | 2 |
 
 Acceptance for S3.1: with target A failing and B healthy, the client gets B's answer with HTTP 200. With all targets failing, the client gets 502 listing each failure.
 

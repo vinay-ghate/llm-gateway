@@ -46,7 +46,7 @@ def test_provider_failure_returns_502(config):
     with TestClient(app) as client:
         response = client.post("/v1/chat/completions", json=BODY)
     assert response.status_code == 502
-    assert response.json()["error"]["code"] == "provider_error"
+    assert response.json()["error"]["code"] == "all_targets_failed"
 
 
 def test_streaming_is_rejected_for_now(client):
@@ -57,3 +57,35 @@ def test_streaming_is_rejected_for_now(client):
 
 def test_invalid_body_is_422(client):
     assert client.post("/v1/chat/completions", json={"model": "fast"}).status_code == 422
+
+
+def test_fallback_serves_from_second_target_and_reports_it():
+    from llm_gateway.config import GatewayConfig
+
+    cfg = GatewayConfig.model_validate(
+        {
+            "providers": {
+                "a": {"type": "ollama", "base_url": "x"},
+                "b": {"type": "ollama", "base_url": "x"},
+            },
+            "routes": {
+                "fast": {
+                    "targets": [{"provider": "a", "model": "ma"}, {"provider": "b", "model": "mb"}]
+                }
+            },
+        }
+    )
+    providers = {"a": FakeProvider("a", fail=True), "b": FakeProvider("b")}
+    with TestClient(create_app(cfg, providers=providers)) as client:
+        response = client.post("/v1/chat/completions", json=BODY)
+    assert response.status_code == 200
+    assert response.headers["x-gateway-provider"] == "b"
+
+
+def test_all_targets_failing_returns_502_with_details(config):
+    app = create_app(config, providers={"p1": FakeProvider("p1", fail=True)})
+    with TestClient(app) as client:
+        response = client.post("/v1/chat/completions", json=BODY)
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "all_targets_failed"
+    assert "p1" in response.json()["error"]["message"]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from llm_gateway import __version__
@@ -12,6 +12,7 @@ from llm_gateway.config import GatewayConfig
 from llm_gateway.errors import GatewayError, UnsupportedFeatureError
 from llm_gateway.providers.base import Provider
 from llm_gateway.providers.registry import build_providers
+from llm_gateway.routing.fallback import call_with_fallback
 from llm_gateway.routing.router import Router
 from llm_gateway.schemas import ChatRequest
 
@@ -45,13 +46,14 @@ def create_app(config: GatewayConfig, providers: dict[str, Provider] | None = No
         }
 
     @app.post("/v1/chat/completions")
-    async def chat_completions(request: ChatRequest) -> dict:
+    async def chat_completions(request: ChatRequest, http_response: Response) -> dict:
         if request.stream:
             raise UnsupportedFeatureError("stream=true is not supported yet")
-        target = router.resolve(request.model)
-        response = await target.provider.chat(request, target.upstream_model)
+        targets = router.resolve(request.model)
+        result = await call_with_fallback(targets, request, router.max_attempts(request.model))
+        http_response.headers["x-gateway-provider"] = result.target.provider.name
         # Report the name the client asked for, not the internal upstream name.
-        response.model = request.model
-        return response.model_dump(exclude_none=True)
+        result.response.model = request.model
+        return result.response.model_dump(exclude_none=True)
 
     return app

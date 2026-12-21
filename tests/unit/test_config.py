@@ -15,7 +15,7 @@ def test_loads_valid_file(tmp_path):
     path = tmp_path / "g.yaml"
     path.write_text(VALID)
     config = load_config(path)
-    assert config.routes["fast"].model == "m"
+    assert config.routes["fast"].targets[0].model == "m"
     assert config.providers["p1"].timeout_seconds == 120.0
 
 
@@ -42,4 +42,58 @@ def test_unknown_field_is_rejected(tmp_path):
     path = tmp_path / "g.yaml"
     path.write_text(VALID + "typo_section: {}\n")
     with pytest.raises(ConfigError):
+        load_config(path)
+
+
+def test_route_accepts_ordered_targets(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(
+        """
+providers:
+  p1: {type: ollama, base_url: "http://x"}
+  p2: {type: ollama, base_url: "http://y"}
+routes:
+  fast:
+    max_attempts: 2
+    targets:
+      - {provider: p1, model: a}
+      - {provider: p2, model: b}
+"""
+    )
+    route = load_config(path).routes["fast"]
+    assert [t.model for t in route.targets] == ["a", "b"]
+    assert route.max_attempts == 2
+
+
+def test_shorthand_route_becomes_single_target(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(VALID)
+    assert len(load_config(path).routes["fast"].targets) == 1
+
+
+def test_route_mixing_shorthand_and_targets_is_rejected(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(
+        VALID.replace(
+            "{provider: p1, model: m}",
+            "{provider: p1, model: m, targets: [{provider: p1, model: m}]}",
+        )
+    )
+    with pytest.raises(ConfigError, match="not both"):
+        load_config(path)
+
+
+def test_route_without_targets_is_rejected(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(VALID.replace("{provider: p1, model: m}", "{}"))
+    with pytest.raises(ConfigError, match="at least one target"):
+        load_config(path)
+
+
+def test_target_with_unknown_provider_is_rejected(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(
+        VALID.replace("{provider: p1, model: m}", "{targets: [{provider: ghost, model: m}]}")
+    )
+    with pytest.raises(ConfigError, match="ghost"):
         load_config(path)
