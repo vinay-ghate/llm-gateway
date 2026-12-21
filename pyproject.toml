@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.4"]
+dev = ["pytest>=8", "pytest-asyncio>=1.5.0", "ruff>=0.4"]
 
 [project.scripts]
 llm-gateway = "llm_gateway.__main__:main"
