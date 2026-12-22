@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from llm_gateway.api.app import create_app
+from llm_gateway.config import GatewayConfig
 from tests.conftest import FakeProvider
 
 BODY = {"model": "fast", "messages": [{"role": "user", "content": "hello"}]}
@@ -108,3 +109,35 @@ def test_cache_header_and_single_upstream_call(config):
 def test_no_cache_header_when_cache_disabled(client):
     response = client.post("/v1/chat/completions", json=BODY)
     assert "x-gateway-cache" not in response.headers
+
+
+def auth_app(**limits):
+    config = GatewayConfig.model_validate(
+        {
+            "providers": {"p1": {"type": "ollama", "base_url": "http://x"}},
+            "routes": {"fast": {"provider": "p1", "model": "real-model"}},
+            "clients": {"alice": {"api_key_env": "KEY_A", **limits}},
+        }
+    )
+    return create_app(config, providers={"p1": FakeProvider("p1")}, environ={"KEY_A": "secret-a"})
+
+
+def test_api_key_required_when_clients_configured():
+    with TestClient(auth_app()) as client:
+        assert client.post("/v1/chat/completions", json=BODY).status_code == 401
+        assert client.get("/v1/models").status_code == 401
+        assert client.get("/health").status_code == 200  # health stays open
+        ok = client.post(
+            "/v1/chat/completions", json=BODY, headers={"Authorization": "Bearer secret-a"}
+        )
+    assert ok.status_code == 200
+
+
+def test_rate_limit_returns_429_with_retry_after():
+    headers = {"Authorization": "Bearer secret-a"}
+    with TestClient(auth_app(requests_per_minute=1)) as client:
+        assert client.post("/v1/chat/completions", json=BODY, headers=headers).status_code == 200
+        blocked = client.post("/v1/chat/completions", json=BODY, headers=headers)
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "rate_limit_exceeded"
+    assert int(blocked.headers["retry-after"]) >= 1

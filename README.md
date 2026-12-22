@@ -7,7 +7,7 @@ One OpenAI-compatible endpoint in front of many model providers. Planned capabil
 | Model routing | done |
 | Fallback | done |
 | Caching | done (off by default) |
-| Rate limits | planned (sprint 4) |
+| Rate limits and API keys | done |
 | Cost tracking | planned (sprint 5) |
 
 ## Quick start
