@@ -17,6 +17,11 @@ class GatewayError(Exception):
         super().__init__(message)
         self.message = message
 
+    @property
+    def headers(self) -> dict[str, str]:
+        """Extra HTTP headers to send with this error."""
+        return {}
+
     def to_body(self) -> dict:
         return {"error": {"message": self.message, "type": self.code, "code": self.code}}
 
@@ -24,6 +29,24 @@ class GatewayError(Exception):
 class ModelNotFoundError(GatewayError):
     status_code = 404
     code = "model_not_found"
+
+
+class AuthenticationError(GatewayError):
+    status_code = 401
+    code = "invalid_api_key"
+
+
+class RateLimitError(GatewayError):
+    status_code = 429
+    code = "rate_limit_exceeded"
+
+    def __init__(self, message: str, retry_after: int) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+    @property
+    def headers(self) -> dict[str, str]:
+        return {"Retry-After": str(self.retry_after)}
 
 
 class UnsupportedFeatureError(GatewayError):

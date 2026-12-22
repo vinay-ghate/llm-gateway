@@ -13,6 +13,8 @@ src/llm_gateway/
   schemas.py          OpenAI-compatible request/response models.
   errors.py           GatewayError subclasses (status code + code).
   service.py          Request pipeline. Features plug in here.
+  auth/               API key -> Client.
+  ratelimit/          Sliding-window request and token limits.
   cache/              Key rules and the in-memory LRU+TTL store.
   providers/          One file per backend. base.py is the contract.
   routing/            Alias -> provider/model resolution.

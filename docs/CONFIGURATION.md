@@ -39,6 +39,33 @@ The key hashes the model alias, messages and every other request field except `s
 
 Responses carry `x-gateway-cache: hit | miss | bypass`. On a hit, `x-gateway-provider` is `cache`.
 
+## `clients` and `default_limits`
+
+API keys and per-minute limits.
+
+```yaml
+clients:
+  alice:
+    api_key_env: GATEWAY_KEY_ALICE   # name of an environment variable holding the key
+    requests_per_minute: 60
+    tokens_per_minute: 20000
+default_limits:                       # used when no clients are configured
+  requests_per_minute: 120
+```
+
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `clients.<name>.api_key_env` | required | Environment variable that holds this client's key. The key never goes in the file |
+| `requests_per_minute` | unlimited | Exact sliding-window limit |
+| `tokens_per_minute` | unlimited | Soft limit, see below |
+| `default_limits` | unlimited | Limits for anonymous callers |
+
+- With no `clients`, authentication is off and every caller is `anonymous`.
+- With `clients`, `/v1/*` needs `Authorization: Bearer <key>`. Missing or wrong keys get 401. `/health` stays open.
+- A missing environment variable, or two clients with the same key, stops startup.
+- Over the limit returns 429 with a `Retry-After` header (seconds).
+- Token usage is only known after the provider answers. A request is refused once tokens used in the last minute reach the limit, so one request can overshoot it. Cache hits use no tokens but still count as requests.
+
 ## Example with fallback
 
 ```yaml

@@ -12,6 +12,12 @@ providers:
 #   ttl_seconds: 300
 #   max_entries: 1000
 
+# Optional API keys and limits. Keys come from environment variables, never this file.
+# With no clients, auth is off and default_limits apply to everyone.
+# clients:
+#   alice: {api_key_env: GATEWAY_KEY_ALICE, requests_per_minute: 60, tokens_per_minute: 20000}
+# default_limits: {requests_per_minute: 120}
+
 # Routes map the model name a client sends to a provider and upstream model.
 # Clients call "model": "fast"; the gateway forwards to the real model name.
 routes:

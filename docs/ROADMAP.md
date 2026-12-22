@@ -41,9 +41,9 @@ Acceptance for S3.1: with target A failing and B healthy, the client gets B's an
 
 | ID | Story | Status | Sprint |
 |----|-------|--------|--------|
-| S5.1 | API-key client identification | todo | 4 |
-| S5.2 | Requests-per-minute limit per client, HTTP 429 with `Retry-After` | todo | 4 |
-| S5.3 | Tokens-per-minute limit per client | todo | 4 |
+| S5.1 | API-key client identification | done | 4 |
+| S5.2 | Requests-per-minute limit per client, HTTP 429 with `Retry-After` | done | 4 |
+| S5.3 | Tokens-per-minute limit per client | done | 4 |
 
 ## E6 Cost tracking
 

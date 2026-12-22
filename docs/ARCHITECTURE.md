@@ -6,7 +6,10 @@
 client --> POST /v1/chat/completions
              |  api/app.py        parse and validate (schemas.py), set headers
              v
+           auth/                  API key -> client (401 if invalid)
+             v
            service.py             the pipeline, in order:
+             |  ratelimit/        per-client request/token limits (429)
              |  cache/            lookup (hit returns here), store on success
              v
            routing/router.py      alias -> ordered targets
@@ -32,6 +35,8 @@ Planned stages slot into `service.py` in this order: rate limit, cache lookup, r
 | `providers/ollama.py` | Ollama backend via its `/v1` API | `base`, `schemas`, `errors` |
 | `providers/registry.py` | Config entry -> provider object | `config`, `providers` |
 | `service.py` | Request pipeline: cache, then routing with fallback | `cache`, `routing`, `schemas` |
+| `auth/clients.py` | Bearer key to `Client`, constant-time compare | `config`, `errors` |
+| `ratelimit/limiter.py` | Sliding-window limiter, injectable clock | `config`, `errors` |
 | `cache/keys.py` | Cache key and cacheability rule | `schemas` |
 | `cache/memory.py` | In-memory LRU cache with TTL, injectable clock | `schemas` |
 | `routing/router.py` | Resolve a model alias to ordered targets | `config`, `providers.base`, `errors` |
@@ -48,6 +53,8 @@ All failures are `GatewayError` subclasses rendered as `{"error": {"message", "t
 | `ModelNotFoundError` | 404 | alias not in `routes` |
 | `UnsupportedFeatureError` | 400 | e.g. `stream: true` |
 | `ProviderError` | 502 | one upstream call failed: unreachable, timed out, non-2xx, or bad JSON |
+| `AuthenticationError` | 401 | missing or invalid API key |
+| `RateLimitError` | 429 | client over its limit; sets `Retry-After` |
 | `AllTargetsFailedError` | 502 | every target of a route failed; message lists each |
 
 Invalid request bodies return FastAPI's 422.

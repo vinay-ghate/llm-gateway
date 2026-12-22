@@ -57,6 +57,21 @@ class RouteConfig(BaseModel):
         return self
 
 
+class Limits(BaseModel):
+    """Per-minute caps. `None` means unlimited."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    requests_per_minute: int | None = Field(default=None, ge=1)
+    tokens_per_minute: int | None = Field(default=None, ge=1)
+
+
+class ClientConfig(Limits):
+    """A client that may call the gateway. The key itself is read from the environment."""
+
+    api_key_env: str
+
+
 class CacheConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -73,6 +88,9 @@ class GatewayConfig(BaseModel):
     providers: dict[str, ProviderConfig]
     routes: dict[str, RouteConfig]
     cache: CacheConfig = Field(default_factory=CacheConfig)
+    # With no clients, auth is off and everyone shares `default_limits`.
+    clients: dict[str, ClientConfig] = Field(default_factory=dict)
+    default_limits: Limits = Field(default_factory=Limits)
 
     def check_references(self) -> None:
         """Every route must point at a provider that exists."""
