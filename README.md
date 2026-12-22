@@ -8,7 +8,7 @@ One OpenAI-compatible endpoint in front of many model providers. Planned capabil
 | Fallback | done |
 | Caching | done (off by default) |
 | Rate limits and API keys | done |
-| Cost tracking | planned (sprint 5) |
+| Cost tracking | done |
 
 ## Quick start
 
@@ -43,7 +43,16 @@ print(client.chat.completions.create(model="fast", messages=[{"role": "user", "c
 |--------|------|---------|
 | GET | `/health` | Liveness and version |
 | GET | `/v1/models` | Configured model aliases |
+| GET | `/admin/usage` | Usage and cost per client and model (only if `admin` is configured) |
 | POST | `/v1/chat/completions` | Chat (non-streaming for now) |
+
+## Response headers
+
+| Header | Meaning |
+|--------|---------|
+| `x-gateway-provider` | Provider that answered, or `cache` |
+| `x-gateway-cache` | `hit`, `miss` or `bypass` (only when the cache is on) |
+| `x-gateway-cost-usd` | Cost of this request, 0 for cache hits and unpriced models |
 
 ## Development
 

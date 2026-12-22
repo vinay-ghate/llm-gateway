@@ -49,9 +49,9 @@ Acceptance for S3.1: with target A failing and B healthy, the client gets B's an
 
 | ID | Story | Status | Sprint |
 |----|-------|--------|--------|
-| S6.1 | Price table in config (per 1K prompt/completion tokens) | todo | 5 |
-| S6.2 | Record usage and cost per request per client and model | todo | 5 |
-| S6.3 | `/admin/usage` summary endpoint | todo | 5 |
+| S6.1 | Price table in config (per 1K prompt/completion tokens) | done | 5 |
+| S6.2 | Record usage and cost per request per client and model | done | 5 |
+| S6.3 | `/admin/usage` summary endpoint | done | 5 |
 
 ## E7 Later
 

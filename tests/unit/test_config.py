@@ -112,3 +112,17 @@ def test_cache_settings_are_validated(tmp_path):
     path.write_text(VALID + "cache: {enabled: true, ttl_seconds: 0}\n")
     with pytest.raises(ConfigError):
         load_config(path)
+
+
+def test_price_for_unknown_route_is_rejected(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(VALID + "prices: {ghost: {prompt_per_1k: 1}}\n")
+    with pytest.raises(ConfigError, match="ghost"):
+        load_config(path)
+
+
+def test_negative_price_is_rejected(tmp_path):
+    path = tmp_path / "g.yaml"
+    path.write_text(VALID + "prices: {fast: {prompt_per_1k: -1}}\n")
+    with pytest.raises(ConfigError):
+        load_config(path)

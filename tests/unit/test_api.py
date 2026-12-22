@@ -141,3 +141,37 @@ def test_rate_limit_returns_429_with_retry_after():
     assert blocked.status_code == 429
     assert blocked.json()["error"]["code"] == "rate_limit_exceeded"
     assert int(blocked.headers["retry-after"]) >= 1
+
+
+def cost_app(**extra):
+    config = GatewayConfig.model_validate(
+        {
+            "providers": {"p1": {"type": "ollama", "base_url": "http://x"}},
+            "routes": {"fast": {"provider": "p1", "model": "real-model"}},
+            **extra,
+        }
+    )
+    return create_app(config, providers={"p1": FakeProvider("p1")}, environ={"ADMIN": "adm"})
+
+
+def test_usage_endpoint_does_not_exist_without_admin_config():
+    with TestClient(cost_app()) as client:
+        assert client.get("/admin/usage").status_code == 404
+
+
+def test_usage_endpoint_requires_admin_key_and_reports_requests():
+    app = cost_app(admin={"api_key_env": "ADMIN"})
+    with TestClient(app) as client:
+        client.post("/v1/chat/completions", json=BODY)
+        assert client.get("/admin/usage").status_code == 401
+        assert (
+            client.get("/admin/usage", headers={"Authorization": "Bearer nope"}).status_code == 401
+        )
+        data = client.get("/admin/usage", headers={"Authorization": "Bearer adm"}).json()
+    assert data["usage"][0]["client"] == "anonymous"
+    assert data["usage"][0]["requests"] == 1
+
+
+def test_cost_header_is_present(client):
+    response = client.post("/v1/chat/completions", json=BODY)
+    assert response.headers["x-gateway-cost-usd"] == "0.000000"

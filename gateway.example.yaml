@@ -18,6 +18,11 @@ providers:
 #   alice: {api_key_env: GATEWAY_KEY_ALICE, requests_per_minute: 60, tokens_per_minute: 20000}
 # default_limits: {requests_per_minute: 120}
 
+# Optional prices (USD per 1K tokens, keyed by route alias) and admin usage endpoint.
+# prices:
+#   smart: {prompt_per_1k: 0.0005, completion_per_1k: 0.0015}
+# admin: {api_key_env: GATEWAY_ADMIN_KEY}
+
 # Routes map the model name a client sends to a provider and upstream model.
 # Clients call "model": "fast"; the gateway forwards to the real model name.
 routes:

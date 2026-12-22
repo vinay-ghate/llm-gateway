@@ -10,9 +10,12 @@ from fastapi import FastAPI, Header, Request, Response
 from fastapi.responses import JSONResponse
 
 from llm_gateway import __version__
+from llm_gateway.auth.admin import build_admin_check
 from llm_gateway.auth.clients import build_authenticator
 from llm_gateway.cache.memory import ResponseCache
 from llm_gateway.config import GatewayConfig
+from llm_gateway.cost.pricing import PriceTable
+from llm_gateway.cost.tracker import UsageTracker
 from llm_gateway.errors import GatewayError, UnsupportedFeatureError
 from llm_gateway.providers.base import Provider
 from llm_gateway.providers.registry import build_providers
@@ -31,6 +34,8 @@ def build_service(config: GatewayConfig, providers: dict[str, Provider]) -> Gate
         cache=cache,
         cache_nonzero_temperature=config.cache.cache_nonzero_temperature,
         limiter=RateLimiter(),
+        prices=PriceTable(config.prices),
+        tracker=UsageTracker(),
     )
 
 
@@ -43,7 +48,8 @@ def create_app(
 
     `environ` supplies API keys named in the config (default: os.environ).
     """
-    authenticator = build_authenticator(config, os.environ if environ is None else environ)
+    environ_map = os.environ if environ is None else environ
+    authenticator = build_authenticator(config, environ_map)
     providers = providers if providers is not None else build_providers(config)
     service = build_service(config, providers)
 
@@ -84,8 +90,20 @@ def create_app(
             raise UnsupportedFeatureError("stream=true is not supported yet")
         result = await service.chat(request, client)
         http_response.headers["x-gateway-provider"] = result.provider_name
+        http_response.headers["x-gateway-cost-usd"] = f"{result.cost_usd:.6f}"
         if result.cache_status:
             http_response.headers["x-gateway-cache"] = result.cache_status
         return result.response.model_dump(exclude_none=True)
+
+    if config.admin is not None:
+        check_admin = build_admin_check(config.admin, environ_map)
+
+        @app.get("/admin/usage")
+        async def usage(authorization: str | None = Header(default=None)) -> dict:
+            check_admin(authorization)
+            return {
+                "total_cost_usd": round(service.tracker.total_cost(), 6),
+                "usage": service.tracker.summary(),
+            }
 
     return app

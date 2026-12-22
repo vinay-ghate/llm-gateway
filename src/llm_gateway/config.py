@@ -72,6 +72,21 @@ class ClientConfig(Limits):
     api_key_env: str
 
 
+class PriceConfig(BaseModel):
+    """USD per 1,000 tokens."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    prompt_per_1k: float = Field(default=0.0, ge=0)
+    completion_per_1k: float = Field(default=0.0, ge=0)
+
+
+class AdminConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    api_key_env: str
+
+
 class CacheConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -91,9 +106,18 @@ class GatewayConfig(BaseModel):
     # With no clients, auth is off and everyone shares `default_limits`.
     clients: dict[str, ClientConfig] = Field(default_factory=dict)
     default_limits: Limits = Field(default_factory=Limits)
+    # Keyed by route alias (the model name clients send). Unlisted models cost 0.
+    prices: dict[str, PriceConfig] = Field(default_factory=dict)
+    # Enables GET /admin/usage. Without it the endpoint does not exist.
+    admin: AdminConfig | None = None
 
     def check_references(self) -> None:
-        """Every route must point at a provider that exists."""
+        """Routes must use known providers, and prices must name known routes."""
+        for alias in self.prices:
+            if alias not in self.routes:
+                raise ConfigError(
+                    f"price entry '{alias}' matches no route. Known routes: {sorted(self.routes)}"
+                )
         for alias, route in self.routes.items():
             for target in route.targets:
                 if target.provider not in self.providers:
