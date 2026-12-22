@@ -57,3 +57,11 @@ def test_duplicate_keys_are_rejected():
 
 def test_authenticator_type_is_exposed():
     assert isinstance(build_authenticator(make(), {}), Authenticator)
+
+
+def test_admin_key_missing_from_environment_fails_at_startup():
+    from llm_gateway.auth.admin import build_admin_check
+    from llm_gateway.config import AdminConfig
+
+    with pytest.raises(ConfigError, match="ADMIN"):
+        build_admin_check(AdminConfig(api_key_env="ADMIN"), {})

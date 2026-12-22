@@ -66,6 +66,21 @@ default_limits:                       # used when no clients are configured
 - Over the limit returns 429 with a `Retry-After` header (seconds).
 - Token usage is only known after the provider answers. A request is refused once tokens used in the last minute reach the limit, so one request can overshoot it. Cache hits use no tokens but still count as requests.
 
+## `prices` and `admin`
+
+```yaml
+prices:                      # USD per 1,000 tokens, keyed by route alias
+  smart: {prompt_per_1k: 0.0005, completion_per_1k: 0.0015}
+admin:
+  api_key_env: GATEWAY_ADMIN_KEY   # enables GET /admin/usage
+```
+
+- A route without a price costs 0 (local models).
+- A price for a name that is not a route stops startup.
+- Cost = prompt tokens / 1000 x `prompt_per_1k` + completion tokens / 1000 x `completion_per_1k`, from the `usage` the provider returns.
+- `GET /admin/usage` with `Authorization: Bearer <admin key>` returns totals per client and model: requests, cache hits, tokens, `cost_usd`. Without `admin` configured the endpoint does not exist.
+- Usage is held in memory and resets on restart. Persistent storage is on the roadmap.
+
 ## Example with fallback
 
 ```yaml

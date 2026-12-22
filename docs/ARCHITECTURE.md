@@ -21,7 +21,7 @@ client --> POST /v1/chat/completions
            response (model name rewritten to the alias the client used)
 ```
 
-Planned stages slot into `service.py` in this order: rate limit, cache lookup, route with fallback, cost recording.
+Pipeline order in `service.py`: rate limit, cache lookup, route with fallback, cache store, cost record. `GET /admin/usage` reads the usage ledger.
 
 ## Modules
 
@@ -37,6 +37,9 @@ Planned stages slot into `service.py` in this order: rate limit, cache lookup, r
 | `service.py` | Request pipeline: cache, then routing with fallback | `cache`, `routing`, `schemas` |
 | `auth/clients.py` | Bearer key to `Client`, constant-time compare | `config`, `errors` |
 | `ratelimit/limiter.py` | Sliding-window limiter, injectable clock | `config`, `errors` |
+| `cost/pricing.py` | Usage to USD using the price table | `config`, `schemas` |
+| `cost/tracker.py` | In-memory ledger per client and model | `schemas` |
+| `auth/admin.py` | Admin key check | `config`, `errors` |
 | `cache/keys.py` | Cache key and cacheability rule | `schemas` |
 | `cache/memory.py` | In-memory LRU cache with TTL, injectable clock | `schemas` |
 | `routing/router.py` | Resolve a model alias to ordered targets | `config`, `providers.base`, `errors` |
